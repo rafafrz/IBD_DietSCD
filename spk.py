@@ -324,8 +324,8 @@ def load_gastrointestinal_data():
         crp = row['CRP_ESR']; fcp = row['Fecal_Calprotectin']
         s   = (row['Abdominal_Pain'] + row['Rectal_Bleeding'] +
                row['Diarrhea'] + row['Weight_Loss'] + row['Appetite_Loss'])
-        if   crp > 30  and fcp > 400 and s >= 3:  return "Flare-Up Berat"
-        elif crp > 10  and fcp > 250 and s >= 2:  return "Flare-Up Ringan"
+        if   crp > 30  and fcp > 400 and s >= 3:  return "Flare Up Berat"
+        elif crp > 10  and fcp > 250 and s >= 2:  return "Flare Up Ringan"
         elif crp <= 10 and fcp <= 250 and s >= 1: return "Remission"
         else:                                      return "Healthy"
 
@@ -494,19 +494,19 @@ def filter_scd(df_food, condition, cat_key):
         df = df[~df['_name_lower'].isin(SCD_FORBIDDEN_VEGGIES)]
 
         # Filter karbo berdasarkan level kondisi:
-        if condition in ["Flare-Up Berat", "Flare-Up Ringan"]:
+        if condition in ["Flare Up Berat", "Flare Up Ringan"]:
             df = df[~df['_name_lower'].isin(SCD_FLARE_KARBO_FORBIDDEN)]
         elif condition == "Remission":
             df = df[~df['_name_lower'].isin(SCD_REMISSION_KARBO_FORBIDDEN)]
         df = df.drop(columns=['_name_lower'])
 
     # Step 4: Filter tambahan berdasarkan kondisi IBD
-    if condition in ["Flare-Up Berat", "Flare-Up Ringan"]:
+    if condition in ["Flare Up Berat", "Flare Up Ringan"]:
         if 'texture' in df.columns:
             df = df[df['texture'].isin(['soft'])]
         if 'spicy_level' in df.columns:
             df = df[df['spicy_level'].isin(['no', 'low'])]
-        if condition == "Flare-Up Berat":
+        if condition == "Flare Up Berat":
             if 'fiber_level' in df.columns:
                 df = df[df['fiber_level'].isin(['low'])]
         else:
@@ -615,8 +615,8 @@ def _compute_topsis(df, condition, top_n):
     # Step 2: Pembobotan
     #                              cal   pro   fat   fib   spy   tex   lac   inf
     W = {
-    "Flare-Up Berat":  np.array([0.18, 0.25, 0.05, 0.05, 0.09, 0.23, 0.09, 0.06]),
-    "Flare-Up Ringan": np.array([0.16, 0.22, 0.08, 0.07, 0.09, 0.18, 0.13, 0.07]),
+    "Flare Up Berat":  np.array([0.18, 0.25, 0.05, 0.05, 0.09, 0.23, 0.09, 0.06]),
+    "Flare Up Ringan": np.array([0.16, 0.22, 0.08, 0.07, 0.09, 0.18, 0.13, 0.07]),
     "Remission":       np.array([0.14, 0.20, 0.10, 0.09, 0.09, 0.13, 0.18, 0.07]),
     "Healthy":         np.array([0.12, 0.17, 0.11, 0.11, 0.09, 0.13, 0.19, 0.08]),
     }.get(condition, np.array([0.14, 0.20, 0.10, 0.09, 0.09, 0.13, 0.18, 0.07]))
@@ -629,7 +629,7 @@ def _compute_topsis(df, condition, top_n):
     An = np.where(is_benefit, WN.min(0), WN.max(0))
 
     # Step 4: Jarak Euclidean
-    Dp = np.sqrt(((WN-Ap)**2).sum(1))
+    Dp = np.sqrt(((Ap-WN)**2).sum(1))
     Dn = np.sqrt(((WN-An)**2).sum(1))
 
     # Step 5: Skor preferensi
@@ -790,7 +790,7 @@ def render_meal_plan(plan, mode="best"):
 def plot_probability_chart(prob_dict, condition):
     labels = list(prob_dict.keys())
     values = list(prob_dict.values())
-    clr = {"Flare-Up Berat":"#ef4444","Flare-Up Ringan":"#f59e0b",
+    clr = {"Flare Up Berat":"#ef4444","Flare Up Ringan":"#f59e0b",
            "Remission":"#22c55e","Healthy":"#3b82f6"}
     fig = go.Figure(go.Bar(
         x=labels, y=values,
@@ -905,9 +905,9 @@ def main():
         st.markdown("### 🌿 Prinsip SCD")
         st.markdown("""
         <div class="sidebar-section">
-        <b>🔴 Flare-Up (SCD Ketat — Gottschall, 2012):</b><br>
+        <b>🔴 Flare Up (SCD Ketat (Gottschall, 2012)):</b><br>
         ❌ Semua umbi (kentang, ubi, singkong, talas)<br><br>
-        <b>🟢 Remisi (SCD Bertahap — Olendzki et al., 2014):</b><br>
+        <b>🟢 Remisi (SCD Bertahap (Olendzki et al., 2014)):</b><br>
         ✅ Ubi jalar (IBD-AID Phase I)<br>
         ❌ Kentang, singkong & talas tetap dilarang<br><br>
         <b>🔵 Healthy (SCD Fleksibel):</b><br>
@@ -1002,35 +1002,35 @@ def main():
         )
 
         # ── Hitung kebutuhan nutrisi ESPEN berdasarkan kondisi & BB ──
-        is_active_ibd = condition in ["Flare-Up Berat", "Flare-Up Ringan"]
+        is_active_ibd = condition in ["Flare Up Berat", "Flare Up Ringan"]
         is_remission  = condition == "Remission"
         if is_active_ibd:
             kal_min, kal_max = round(30*weight), round(35*weight)
             pro_min, pro_max = round(1.2*weight,1), round(1.5*weight,1)
-            espen_label = "IBD Aktif (Flare-Up)"
+            espen_label = "IBD Aktif (Flare Up)"
             espen_color = "#b91c1c"; espen_bg = "#fff1f0"
-            kal_std = "30–35"; pro_std = "1.2–1.5"
+            kal_std = "30-35"; pro_std = "1.2-1.5"
         elif is_remission:
             kal_min, kal_max = round(25*weight), round(30*weight)
             pro_min, pro_max = round(1.0*weight,1), round(1.2*weight,1)
             espen_label = "Remisi IBD"
             espen_color = "#15803d"; espen_bg = "#f0fdf4"
-            kal_std = "25–30"; pro_std = "1.0–1.2"
+            kal_std = "25-30"; pro_std = "1.0-1.2"
         else:
             kal_min, kal_max = round(25*weight), round(30*weight)
             pro_min, pro_max = round(0.8*weight,1), round(1.0*weight,1)
             espen_label = "Individu Sehat"
             espen_color = "#1d4ed8"; espen_bg = "#eff6ff"
-            kal_std = "25–30"; pro_std = "0.8–1.0"
+            kal_std = "25-30"; pro_std = "0.8-1.0"
 
         # Tahap 2
         st.markdown('<p class="section-title">🩺 Tahap 2 — Hasil Analisis Kondisi</p>',
                     unsafe_allow_html=True)
         cl, cr = st.columns([1,1.6])
         with cl:
-            css  = {"Flare-Up Berat":"flare-berat","Flare-Up Ringan":"flare-ringan",
+            css  = {"Flare Up Berat":"flare-berat","Flare Up Ringan":"flare-ringan",
                     "Remission":"remission","Healthy":"healthy"}.get(condition,"healthy")
-            icon = {"Flare-Up Berat":"🔴","Flare-Up Ringan":"🟡",
+            icon = {"Flare Up Berat":"🔴","Flare Up Ringan":"🟡",
                     "Remission":"🟢","Healthy":"🔵"}.get(condition,"⚪")
             st.markdown(f"""
             <div class="condition-card {css}">
@@ -1051,7 +1051,7 @@ def main():
                           "Ya" if pain else "Tidak",
                           "Ya" if wloss else "Tidak",
                           "Ya" if aloss else "Tidak",
-                          f"{stress}/10", f"{bmf}×/hari"]
+                          f"{stress}/10", f"{bmf}x/hari"]
             })
             st.dataframe(df_sum, hide_index=True, width='stretch')
 
@@ -1103,41 +1103,41 @@ def main():
             st.plotly_chart(plot_probability_chart(prob_dict, condition), width='stretch', key="chart_prob")
 
         interp = {
-            "Flare-Up Berat":  '<div class="warn-box">⚠️ <b>Flare-Up Berat</b>: Inflamasi aktif tinggi. SCD ketat — semua umbi dilarang. Fokus pada lauk protein lunak, serat rendah, tanpa pedas. Segera konsultasi dokter.</div>',
-            "Flare-Up Ringan": '<div class="warn-box">⚡ <b>Flare-Up Ringan</b>: Gejala sedang. SCD ketat — semua umbi dilarang. Lauk bertekstur lunak, protein adekuat. Pantau gejala berkala.</div>',
-            "Remission":       '<div class="info-box">✅ <b>Remisi</b>: Kondisi terkontrol. SCD bertahap — ubi jalar diizinkan kembali, kentang & ubi masih dilarang. Menu lebih bervariasi untuk perkuat nutrisi.</div>',
-            "Healthy":         '<div class="info-box">🔵 <b>Sehat</b>: Tidak ada IBD aktif. SCD fleksibel — semua umbi diizinkan. Tetap hindari grain (nasi, mie, roti) dan minuman terlarang.</div>',
+            "Flare Up Berat":  '<div class="warn-box">⚠️ <b>Flare Up Berat</b>: Inflamasi aktif tinggi. SCD ketat, semua umbi dilarang. Fokus pada lauk protein lunak, serat rendah, tanpa pedas. Segera konsultasi dokter.</div>',
+            "Flare Up Ringan": '<div class="warn-box">⚡ <b>Flare Up Ringan</b>: Gejala sedang. SCD ketat, semua umbi dilarang. Lauk bertekstur lunak, protein adekuat. Pantau gejala berkala.</div>',
+            "Remission":       '<div class="info-box">✅ <b>Remisi</b>: Kondisi terkontrol. SCD bertahap, ubi jalar diizinkan kembali, kentang & ubi masih dilarang. Menu lebih bervariasi untuk perkuat nutrisi.</div>',
+            "Healthy":         '<div class="info-box">🔵 <b>Sehat</b>: Tidak ada IBD aktif. SCD fleksibel, semua umbi diizinkan. Tetap hindari grain (nasi, mie, roti) dan minuman terlarang.</div>',
         }
         st.markdown(interp.get(condition,""), unsafe_allow_html=True)
 
         # Catatan SCD
         scd_notes = {
-            "Flare-Up Berat": """
+            "Flare Up Berat": """
             <div class="scd-note-box">
             🔴 <b>Mode SCD Ketat (Gottschall, 2012)</b>:
-            Semua umbi dilarang saat inflamasi aktif — singkong, talas, kentang, dan ubi jalar
-            seluruhnya mengandung pati yang menjadi substrat bakteri pro-inflamasi di kolon.
+            Semua umbi dilarang saat inflamasi aktif singkong, talas, kentang, dan ubi jalar
+            seluruhnya mengandung pati yang menjadi substrat bakteri proinflamasi di kolon.
             Grain (nasi, mie, roti, sagu, jagung, ketan), teh, kopi, tempe, tahu, dan buncis juga dilarang.
             </div>""",
-            "Flare-Up Ringan": """
+            "Flare Up Ringan": """
             <div class="scd-note-box">
             🔴 <b>Mode SCD Ketat (Gottschall, 2012)</b>:
             Semua umbi dilarang saat inflamasi aktif — singkong, talas, kentang, dan ubi jalar
-            seluruhnya mengandung pati yang menjadi substrat bakteri pro-inflamasi di kolon.
+            seluruhnya mengandung pati yang menjadi substrat bakteri proinflamasi di kolon.
             Grain (nasi, mie, roti, sagu, jagung, ketan), teh, kopi, tempe, tahu, dan buncis juga dilarang.
             </div>""",
             "Remission": """
             <div class="scd-note-box">
-            🟢 <b>Mode SCD Bertahap (Olendzki et al., 2014 — fase bertahap IBD-AID)</b>:
+            🟢 <b>Mode SCD Bertahap (Olendzki et al., 2014; fase bertahap IBD-AID)</b>:
             Ubi Jalar <b>diizinkan kembali</b> secara bertahap karena patinya lebih sederhana
-            dan mudah dicerna di usus halus, sehingga tidak menjadi substrat bakteri pro-inflamasi di kolon.
+            dan mudah dicerna di usus halus, sehingga tidak menjadi substrat bakteri proinflamasi di kolon.
             Singkong, talas, dan kentang tetap dilarang (resistant starch).
             Grain, teh, kopi, tempe, tahu, dan buncis tetap dilarang.
             </div>""",
             "Healthy": """
             <div class="scd-note-box">
             🔵 <b>Mode SCD Fleksibel (Healthy)</b>:
-            Tidak ada indikasi IBD aktif — semua umbi (kentang, ubi, singkong, talas) diizinkan.
+            Tidak ada indikasi IBD aktif, semua umbi (kentang, ubi, singkong, talas) diizinkan.
             Grain tetap dihindari (nasi, mie, roti, jagung, sagu, ketan).
             Teh, kopi, tempe, tahu, dan buncis juga tetap dibatasi sesuai prinsip SCD.
             </div>""",
@@ -1157,7 +1157,7 @@ def main():
             st.markdown(f"""
             <div class="best-box">
             🟢 <b>Mode Terbaik</b>: TOPSIS dari <b>semua data SCD-compliant</b> kondisi
-            <b>{condition}</b>. Hasil selalu sama — ini makanan skor TOPSIS tertinggi dari
+            <b>{condition}</b>. Hasil selalu sama, ini makanan skor TOPSIS tertinggi dari
             seluruh database. Menampilkan <b>{top_per_slot} pilihan</b> terbaik per slot.
             </div>""", unsafe_allow_html=True)
             with st.spinner("Menghitung TOPSIS..."):
@@ -1175,7 +1175,7 @@ def main():
             today_str = datetime.date.today().strftime("%d %B %Y")
             st.markdown(f"""
             <div class="daily-box">
-            🟣 <b>Menu Harian</b>: Pool SCD-compliant di-random (seed = <b>{today_str}</b>).
+            🟣 <b>Menu Harian</b>: Pool SCD compliant dirandom (seed = <b>{today_str}</b>).
             Konsisten sepanjang hari ini, berbeda besok. Cocok untuk variasi menu harian.
             </div>""", unsafe_allow_html=True)
             with st.spinner("Menyusun menu harian..."):
